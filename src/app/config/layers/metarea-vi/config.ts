@@ -3,9 +3,11 @@ import { ActiveLayerGroupId, LayerSubgroup } from '../../../models/layers/groups
 import { LAYER_NAMES } from '../../../texts';
 
 /**
- * Same-origin FeatureCollection with one LineString per zone, generated from
- * the SMN shapefiles by `scripts/metarea-vi/build-geojson.py` and served from
- * `public/`.
+ * Same-origin FeatureCollection with one LineString per zone and one labelled
+ * Point per zone, served from `public/`. It is a copy of the file alerts-service
+ * generates (`scripts/metarea_vi/frontend/metarea-vi.json`), the owner of the
+ * Metarea VI geometry; its top-level `version` matches that service's
+ * `/alerts/limits`.
  */
 export const METAREA_VI_DATA_URL = '/geo/metarea-vi.json';
 
