@@ -38,7 +38,7 @@ de la última modificación. Un clic en el título centra el mapa en el polígon
 tarjeta, y el menú del botón derecho sobre el polígono, ofrecen lo mismo:
 
 | Acción | Qué hace |
-|---|---|
+| --- | --- |
 | Editar geometría | Mueve los vértices. Aparece una barra flotante con Guardar y Cancelar. |
 | Ocultar / Mostrar | Saca el polígono del mapa sin borrarlo. |
 | Recortar | Ajusta el área a su alcance: el territorio argentino, el mar de la Metarea VI o los dos. Tiene su Deshacer recorte. |
@@ -54,7 +54,7 @@ Cuando el servicio de avisos tiene habilitada la Metarea VI, cada tarjeta suma u
 tres opciones. El alcance decide contra qué se recorta el borrador y qué lista el aviso:
 
 | Alcance | Se recorta con | El aviso lista |
-|---|---|---|
+| --- | --- | --- |
 | Tierra | El territorio argentino | Los departamentos |
 | Mar | El mar de la Metarea VI | Las zonas marítimas |
 | Tierra y mar | Los dos | Los departamentos y las zonas |
@@ -62,6 +62,13 @@ tres opciones. El alcance decide contra qué se recorta el borrador y qué lista
 Un borrador nuevo empieza en Tierra, que es lo que hacía la aplicación antes de la Metarea VI. El
 nombre del botón de recorte indica contra qué recorta. Con un recorte aplicado el alcance queda fijo:
 para cambiarlo hay que deshacer el recorte primero.
+
+<video preload="none" loop muted playsinline title="Elegir el alcance Mar y recortar el borrador"
+       width="100%" poster="../../videos/06-alcance-poster.webp"
+       style="max-height: 500px">
+  <source src="../../videos/06-alcance.webm" type="video/webm" />
+  Tu navegador no soporta este video.
+</video>
 
 Sin la Metarea VI habilitada la fila no aparece y todo borrador se trabaja como Tierra.
 
@@ -80,6 +87,8 @@ CENTRO OESTE) y en el orden del boletín. Un clic en una zona centra el mapa en 
 Una zona cuenta cuando el polígono cubre parte de su mar; si sólo toca su borde, no. Si el polígono
 no cubre ninguna, la fila dice Ninguna. Igual que con los departamentos, es la lista que va a
 quedar en el aviso.
+
+![Un borrador de tierra y mar con su alcance (1) y la lista de zonas (2)](../imgs/manual/06-zonas.png){ .doc-figure loading=lazy }
 
 Las dos listas se borran cuando cambia la forma del polígono, también al recortarlo o deshacer el
 recorte, y hay que volver a buscarlas.
@@ -141,7 +150,7 @@ derecho sobre un aviso en el mapa aparece un menú con su número, su estado y l
 ### Los colores en el mapa
 
 | Estado | Cómo se ve |
-|---|---|
+| --- | --- |
 | Borrador propio | Naranja |
 | Pendiente | Gris, con trazo discontinuo |
 | Activo, con más de 30 minutos por delante | Verde |

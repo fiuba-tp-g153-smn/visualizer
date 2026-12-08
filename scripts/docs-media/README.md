@@ -57,6 +57,7 @@ Registro de qué usó cada corrida versionada:
 |---|---|---|---|---|
 | 2026-09-08 | `https://data.mapasmn.com` | `http://localhost:6007` (stack local, `make up` en alerts-service) | `http://localhost:6020` (stack local) | Radar y WRF sin datos en ningún backend; estaciones sin clave real del SMN; ver los `blocked` del manifiesto |
 | 2026-11-24 | `https://data.mapasmn.com` | — | — | Sólo `02-ventana` y `05-sincronizacion*`, contra el servidor de desarrollo (`DOCS_MEDIA_BASE_URL`); RMA1 ya publica; estaciones sin `DOCS_MEDIA_STATIONS_KEY` |
+| 2026-12-08 | `https://data.mapasmn.com` | `http://localhost:6007` (stack local con `METAREA_ENABLED=true` y `METAREA_READ_TAVISO_ZONES=true`) | — | Sólo `03-metarea`, `06-alcance`, `06-zonas` y `06-emitidos`. `06-emitidos` necesita un pendiente sólo de mar generado en el minuto previo (el `taviso` simulado lo pasa a activo a los 60 s) y un activo de tierra |
 
 ## Cuando una captura se rompe
 

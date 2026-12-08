@@ -143,5 +143,7 @@ B (RINCÓN BAHÍA BLANCA), C (PENÍNSULA DE VALDÉS), D (GOLFO SAN JORGE), E (PA
 F (COSTA DE FIN DEL MUNDO) y G (ISLAS MALVINAS). La de la Zona F, la más angosta, aparece desde el
 zoom 6.
 
+![La capa Metarea VI en zoom 5, con las zonas costeras y las áreas oceánicas](../imgs/manual/03-metarea.png){ .doc-figure loading=lazy }
+
 Igual que las del IGN, no se anima ni tiene escala: en su fila sólo está la opacidad. Los límites
 vienen con la aplicación, así que la capa se dibuja aunque el servicio de datos no conteste.
