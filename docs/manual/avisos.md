@@ -5,8 +5,8 @@ title: 6. Emitir un aviso a corto plazo
 # 6. Emitir un aviso a corto plazo
 
 El panel Avisos a corto plazo reúne el trabajo necesario para preparar un ACP. Desde allí se delimita
-el área afectada, se revisan los departamentos incluidos y se solicita la generación del aviso y de
-sus imágenes.
+el área afectada, se revisan los departamentos y las zonas marítimas incluidos y se solicita la
+generación del aviso y de sus imágenes.
 
 ![Los pasos para emitir un aviso](../imgs/diagrams/aviso-pasos-usuario.svg){ .diagram loading=lazy }
 
@@ -41,20 +41,48 @@ tarjeta, y el menú del botón derecho sobre el polígono, ofrecen lo mismo:
 |---|---|
 | Editar geometría | Mueve los vértices. Aparece una barra flotante con Guardar y Cancelar. |
 | Ocultar / Mostrar | Saca el polígono del mapa sin borrarlo. |
-| Recortar con Argentina | Ajusta el área al territorio. Tiene su Deshacer recorte. |
+| Recortar | Ajusta el área a su alcance: el territorio argentino, el mar de la Metarea VI o los dos. Tiene su Deshacer recorte. |
 | Mostrar departamentos | Sólo en el menú: lista los departamentos ya calculados. |
 | Generar aviso | Lo mismo que el botón de la tarjeta. |
 | Eliminar | Borra el borrador, previa confirmación. |
 
 Mientras un polígono está en edición, Dibujar queda deshabilitado.
 
-## 2. Verificar los departamentos
+### El alcance
+
+Cuando el servicio de avisos tiene habilitada la Metarea VI, cada tarjeta suma una fila Alcance con
+tres opciones. El alcance decide contra qué se recorta el borrador y qué lista el aviso:
+
+| Alcance | Se recorta con | El aviso lista |
+|---|---|---|
+| Tierra | El territorio argentino | Los departamentos |
+| Mar | El mar de la Metarea VI | Las zonas marítimas |
+| Tierra y mar | Los dos | Los departamentos y las zonas |
+
+Un borrador nuevo empieza en Tierra, que es lo que hacía la aplicación antes de la Metarea VI. El
+nombre del botón de recorte indica contra qué recorta. Con un recorte aplicado el alcance queda fijo:
+para cambiarlo hay que deshacer el recorte primero.
+
+Sin la Metarea VI habilitada la fila no aparece y todo borrador se trabaja como Tierra.
+
+## 2. Verificar los departamentos y las zonas
 
 ![La lista de departamentos de un borrador, agrupada por provincia](../imgs/manual/06-departamentos.png){ .doc-figure loading=lazy }
 
 La fila Departamentos de la tarjeta tiene un botón Buscar. Calcula qué departamentos toca
 el polígono y los lista agrupados por provincia. Pasar el mouse por un departamento lo resalta en
-el mapa. La lista es exactamente la que va a quedar en el aviso.
+el mapa. La lista es exactamente la que va a quedar en el aviso. Con alcance Mar la fila no
+aparece, porque un aviso sólo de mar no lista departamentos.
+
+Con alcance Mar o Tierra y mar, la fila Zonas Metarea VI tiene su propio botón Buscar. Lista las
+zonas que cubre el polígono, con el nombre del mapa del SHN (por ejemplo A (MAR DEL PLATA) o
+CENTRO OESTE) y en el orden del boletín. Un clic en una zona centra el mapa en la parte que cubre.
+Una zona cuenta cuando el polígono cubre parte de su mar; si sólo toca su borde, no. Si el polígono
+no cubre ninguna, la fila dice Ninguna. Igual que con los departamentos, es la lista que va a
+quedar en el aviso.
+
+Las dos listas se borran cuando cambia la forma del polígono, también al recortarlo o deshacer el
+recorte, y hay que volver a buscarlas.
 
 ## 3. Generar
 
@@ -102,6 +130,10 @@ una tiene su casilla para mostrarla en el mapa, su contador, su botón de recarg
   tarjeta muestra el fenómeno, los departamentos y los botones de las dos imágenes.
 - Activos: avisos ya emitidos y vigentes, con fenómeno, hora de emisión, hora de cese y tiempo
   restante.
+
+Los avisos que cubren mar suman, debajo de los departamentos, la fila Zonas Metarea VI con sus
+zonas. Un aviso sólo de mar muestra Sin departamentos y sus zonas. Los avisos de tierra se ven como
+siempre.
 
 Cada aviso tiene un ojo para ocultarlo del mapa, y esa elección se recuerda. Con el botón
 derecho sobre un aviso en el mapa aparece un menú con su número, su estado y las mismas acciones.

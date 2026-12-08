@@ -174,11 +174,13 @@ Base: `ALERTS_SERVICE_BASE_URL`, puerto `6007` en el ejemplo. Ninguna ruta pide 
 | `GET` | `/health` | No corresponde | `200` | No corresponde |
 | `POST` | `/intersect/country` | `detail_level` 1-5 (5); cuerpo GeoJSON | `200` FeatureCollection | `400` geometría inválida, `500` capa ausente |
 | `POST` | `/intersect/departments` | Cuerpo GeoJSON | `200` `{departments: [...]}` | `400`, `500` |
+| `POST` | `/intersect/coverage` | `scope` (`land`, `sea`, `land_sea`; `land`), `detail_level` 1-5 (5); cuerpo GeoJSON | `200` FeatureCollection | `400`, `409` alcance de mar con la Metarea VI apagada, `503` capa de mar sin construir |
+| `POST` | `/intersect/metarea` | Cuerpo GeoJSON | `200` `{version, zones: [{code, label, name, intersection}]}` | `400`, `409`, `503` |
 | `GET` | `/intersect/layer-refresh-history` | `limit` (20, 1-100) | `200` | No corresponde |
-| `POST` | `/alerts` | `{phenomenon_code, geojson}` | `202` con `job_id` | `400` fenómeno inválido, `413` polígono demasiado grande, `503` cola llena |
+| `POST` | `/alerts` | `{phenomenon_code, geojson, scope}`; `scope` opcional (`land`) | `202` con `job_id` | `400` fenómeno inválido, `413` polígono demasiado grande, `503` cola llena |
 | `GET` | `/alerts/jobs/{job_id}` | No corresponde | `200` con el estado | `404` |
 | `GET` | `/alerts/phenomena` | No corresponde | `200`, 28 entradas | `500` |
-| `GET` | `/alerts/limits` | No corresponde | `200` `{max_vertex_count}` | `500` |
+| `GET` | `/alerts/limits` | No corresponde | `200` `{max_vertex_count, metarea_enabled, metarea_version}` | `500` |
 | `GET` | `/alerts/pending` | `since_id`, `If-None-Match` | `200` con `ETag`, o `304` | `500` |
 | `GET` | `/alerts` | `since_id`, `If-None-Match` | `200` con `ETag`, o `304` | `500` |
 | `GET` | `/alerts/{filename}` | No corresponde | `200` GIF | `404` |
@@ -187,6 +189,13 @@ Base: `ALERTS_SERVICE_BASE_URL`, puerto `6007` en el ejemplo. Ninguna ruta pide 
 | `GET` | `/metrics/jobs/history` | `hours` (168), `bucket` (`hour`, `day`) | `200` | No corresponde |
 | `GET` | `/metrics/processor/history` | `hours` (168) | `200`; lista vacía si las métricas están apagadas | No corresponde |
 | `GET` | `/metrics/layers` | `limit` (20, 1-200) | `200` | No corresponde |
+
+`/alerts/pending` y `/alerts` suman `metarea_zones`, los códigos de las zonas de la Metarea VI del
+aviso en el orden del boletín. Viene vacío para un aviso de tierra y mientras el flag
+correspondiente esté apagado (`metarea.enabled` para pendientes, `metarea.read_taviso_zones` para
+vigentes). La aplicación muestra el selector de alcance sólo si `/alerts/limits` devuelve
+`metarea_enabled: true`, y traduce los códigos a nombres con su propio catálogo
+(`config/layers/metarea-vi/zones.ts`). Ver [11.3 Alerts Service](../servicios/alerts-service.md#metarea-vi).
 
 `/alerts/{filename}` no es una ruta del router: es un montaje de archivos estáticos sobre el
 directorio de salida, registrado después del router, así que las rutas ganan.
