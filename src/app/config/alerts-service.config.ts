@@ -13,6 +13,14 @@ export function buildIntersectCountryUrl(): string {
 }
 
 /**
+ * Construye URL para el endpoint que recorta contra tierra, mar de la
+ * METAREA VI o ambos (`scope`)
+ */
+export function buildIntersectCoverageUrl(): string {
+  return `${ALERTS_SERVICE_BASE_URL}/intersect/coverage`;
+}
+
+/**
  * Construye URL para el endpoint de intersección con departamentos
  */
 export function buildIntersectDepartmentsUrl(): string {
@@ -57,7 +65,8 @@ export function buildPendingAlertsUrl(): string {
 
 /**
  * Construye URL para el endpoint de límites de generación de avisos
- * (incluye `max_vertex_count`, la cantidad máxima de vértices por polígono)
+ * (incluye `max_vertex_count`, la cantidad máxima de vértices por polígono, y
+ * `metarea_enabled`, si se puede recortar y emitir contra el mar)
  */
 export function buildAlertsLimitsUrl(): string {
   return `${ALERTS_SERVICE_BASE_URL}/alerts/limits`;

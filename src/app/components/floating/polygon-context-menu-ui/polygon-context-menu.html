@@ -14,7 +14,7 @@
       } @else {
         <mat-icon matListItemIcon>crop</mat-icon>
       }
-      <span matListItemTitle>{{ isLoadingCut ? t.cutting : t.cutWithArgentina }}</span>
+      <span matListItemTitle>{{ isLoadingCut ? t.cutting : t.cutWith[scope] }}</span>
     </mat-list-item>
   } @else {
     <mat-list-item (click)="!isLoadingAlerts && onUndoCut()" [class.disabled]="isLoadingAlerts">

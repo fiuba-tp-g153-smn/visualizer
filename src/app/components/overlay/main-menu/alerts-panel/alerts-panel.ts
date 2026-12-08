@@ -24,12 +24,14 @@ import { formatWithThousandsSeparator } from '../../../../utils/number-format.ut
 import { EmittedAlertsComponent } from './emitted-alerts/emitted-alerts';
 import { DepartmentListComponent } from './department-list/department-list';
 import { AlertListItemComponent } from './alert-list-item/alert-list-item';
+import { CoverageScopeSelectorComponent } from './coverage-scope-selector/coverage-scope-selector';
 import { AlertsPanelStateService } from './alerts-panel-state.service';
 import { DetailItemComponent } from '../../../shared/detail-item/detail-item';
 import { DetailChipComponent } from '../../../shared/detail-chip/detail-chip';
 import { DetailRowConfig } from './alert-list-item/alert-list-item';
 import { MapInfoService } from '../../../../services/layers/map-info.service';
 import { ALERTS_TEXTS, COMMON_TEXTS } from '../../../../texts';
+import { CoverageScope } from '../../../../constants';
 
 @Component({
   selector: 'app-alerts-panel',
@@ -45,6 +47,7 @@ import { ALERTS_TEXTS, COMMON_TEXTS } from '../../../../texts';
     EmittedAlertsComponent,
     DepartmentListComponent,
     AlertListItemComponent,
+    CoverageScopeSelectorComponent,
     DetailItemComponent,
     DetailChipComponent,
   ],
@@ -71,6 +74,7 @@ export class AlertsPanelComponent implements MenuPanelComponent {
 
   readonly selectedTabIndex = this.panelState.selectedTabIndex;
   readonly maxVertices = this.polygonService.maxVertices;
+  readonly metareaEnabled = this.polygonService.metareaEnabled;
 
   onPanelOpen(): void {}
 
@@ -225,6 +229,18 @@ export class AlertsPanelComponent implements MenuPanelComponent {
 
   async cutPolygon(polygonId: string): Promise<void> {
     await this.polygonService.cutPolygon(polygonId);
+  }
+
+  scopeOf(polygon: Polygon): CoverageScope {
+    return this.polygonService.scopeOf(polygon);
+  }
+
+  setScope(polygonId: string, scope: CoverageScope): void {
+    this.polygonService.setScope(polygonId, scope);
+  }
+
+  cutTooltip(polygon: Polygon): string {
+    return this.polygonMenu.cutWith[this.scopeOf(polygon)];
   }
 
   undoCut(polygonId: string): void {

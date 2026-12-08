@@ -25,6 +25,7 @@ export {
 // Alerts Service configuration (polygon operations and departments)
 export {
   buildIntersectCountryUrl,
+  buildIntersectCoverageUrl,
   buildIntersectDepartmentsUrl,
   buildGenerateAlertsUrl,
   buildAlertJobUrl,

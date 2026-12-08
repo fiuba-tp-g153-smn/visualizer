@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
   buildIntersectCountryUrl,
+  buildIntersectCoverageUrl,
   buildIntersectDepartmentsUrl,
   buildGenerateAlertsUrl,
   buildAlertJobUrl,
@@ -21,9 +22,11 @@ import {
 import { Phenomenon } from '../../models/phenomenon.model';
 import { coordinatesToGeoJSON, geoJSONToCoordinates } from '../../utils/geojson.utils';
 import { ALERTS_TEXTS } from '../../texts';
+import { CoverageScope } from '../../constants';
 
 const HTTP_PARAMS = {
   DETAIL_LEVEL: 'detail_level',
+  SCOPE: 'scope',
 } as const;
 
 interface DepartmentBackendResponse {
@@ -35,6 +38,10 @@ interface DepartmentBackendResponse {
 /** Body returned by `GET /alerts/limits` and by `POST /alerts` on 413. */
 export interface AlertsLimitsResponse {
   max_vertex_count: number;
+  /** Absent from a backend older than METAREA VI: treat as false. */
+  metarea_enabled?: boolean;
+  /** Version of the zone geometry, `null` while METAREA VI is off. */
+  metarea_version?: string | null;
 }
 
 /** Body returned by `POST /alerts` (202): the alert is generated in background. */
@@ -92,6 +99,21 @@ export class DepartmentIntersectionService {
       .pipe(map((response) => geoJSONToCoordinates(response)));
   }
 
+  /** Cuts against land, METAREA VI sea or both; `land` is `intersectCountry`'s cut. */
+  intersectCoverage(
+    coordinates: Array<LatLng>,
+    scope: CoverageScope,
+    detailLevel: number,
+  ): Observable<Array<LatLng>> {
+    const url = buildIntersectCoverageUrl();
+    const geoJson = coordinatesToGeoJSON(coordinates);
+    const params = this.buildParams(detailLevel).set(HTTP_PARAMS.SCOPE, scope);
+
+    return this.http
+      .post<GeoJSON.FeatureCollection>(url, geoJson, { params })
+      .pipe(map((response) => geoJSONToCoordinates(response)));
+  }
+
   intersectDepartments(coordinates: Array<LatLng>): Observable<DepartmentsResponse> {
     const url = buildIntersectDepartmentsUrl();
     const geoJson = coordinatesToGeoJSON(coordinates);
@@ -115,13 +137,18 @@ export class DepartmentIntersectionService {
     );
   }
 
-  generateAlerts(coordinates: Array<LatLng>, phenomenonCode: number): Observable<AlertJobAccepted> {
+  generateAlerts(
+    coordinates: Array<LatLng>,
+    phenomenonCode: number,
+    scope: CoverageScope,
+  ): Observable<AlertJobAccepted> {
     const url = buildGenerateAlertsUrl();
     const geojson = coordinatesToGeoJSON(coordinates);
 
     return this.http.post<AlertJobAccepted>(url, {
       phenomenon_code: phenomenonCode,
       geojson,
+      scope,
     });
   }
 
@@ -130,10 +157,9 @@ export class DepartmentIntersectionService {
     return this.http.get<AlertJobStatus>(buildAlertJobUrl(jobId));
   }
 
-  /** Cantidad máxima de vértices permitidos por polígono al generar un aviso. */
-  getMaxPolygonVertices(): Observable<number> {
-    const url = buildAlertsLimitsUrl();
-    return this.http.get<AlertsLimitsResponse>(url).pipe(map((res) => res.max_vertex_count));
+  /** Límites de generación: máximo de vértices por polígono y si la METAREA VI está activa. */
+  getAlertsLimits(): Observable<AlertsLimitsResponse> {
+    return this.http.get<AlertsLimitsResponse>(buildAlertsLimitsUrl());
   }
 
   getPhenomena(): Observable<Phenomenon[]> {

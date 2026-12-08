@@ -1,0 +1,22 @@
+<app-detail-item icon="public" [label]="t.label">
+  <!-- The tooltip sits on a wrapper: a disabled toggle group gets no pointer events. -->
+  <span class="coverage-scope-selector" [matTooltip]="tooltip()">
+    <mat-button-toggle-group
+      class="coverage-scope-selector__group"
+      hideSingleSelectionIndicator
+      [value]="scope()"
+      [disabled]="locked() || disabled()"
+      [attr.aria-label]="t.label"
+      (change)="onChange($event.value)"
+      data-testid="alerts-draft-scope"
+    >
+      @for (option of options; track option.value) {
+        <mat-button-toggle
+          [value]="option.value"
+          [attr.data-testid]="'alerts-draft-scope-' + option.value"
+          >{{ option.label }}</mat-button-toggle
+        >
+      }
+    </mat-button-toggle-group>
+  </span>
+</app-detail-item>

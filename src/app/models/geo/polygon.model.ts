@@ -1,6 +1,6 @@
 import { Department } from './department.model';
 import { LatLng } from './coordinate.model';
-import { PolygonStatus } from '../../constants';
+import { CoverageScope, PolygonStatus } from '../../constants';
 
 /**
  * Representa un polígono en el mapa
@@ -57,6 +57,12 @@ export interface Polygon {
   originalCoordinates?: Array<LatLng>;
 
   /**
+   * Superficie contra la que se recorta y se emite el aviso. Ausente en los
+   * borradores anteriores a la METAREA VI: equivale a `land`.
+   */
+  scope?: CoverageScope;
+
+  /**
    * Estado transitorio del polígono (p. ej. generación de aviso en curso).
    * Ausente para un borrador normal y editable.
    */
@@ -88,6 +94,7 @@ export interface UpdatePolygonDto {
   departments?: Department[];
   departmentsVisible?: boolean;
   originalCoordinates?: Array<LatLng>;
+  scope?: CoverageScope;
   status?: PolygonStatus;
   jobId?: string;
 }

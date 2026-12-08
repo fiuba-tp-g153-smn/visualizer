@@ -48,7 +48,11 @@ export const ALERTS_TEXTS = {
   polygonMenu: {
     editGeometry: 'Editar geometría',
     cutting: 'Recortando...',
-    cutWithArgentina: 'Recortar con Argentina',
+    cutWith: {
+      land: 'Recortar con Argentina',
+      sea: 'Recortar con el mar de la Metarea VI',
+      land_sea: 'Recortar con Argentina y el mar de la Metarea VI',
+    },
     undoCut: 'Deshacer recorte',
     loadingDepartments: 'Cargando departamentos...',
     showDepartments: 'Mostrar departamentos',
@@ -56,6 +60,18 @@ export const ALERTS_TEXTS = {
     tooManyVertices: (max: number): string => `Supera el máximo de ${max} vértices permitidos`,
     generatingAlert: 'Generando aviso...',
     generateAlert: 'Generar aviso',
+  },
+  scope: {
+    label: 'Alcance:',
+    options: {
+      land: 'Tierra',
+      sea: 'Mar',
+      land_sea: 'Tierra y mar',
+    },
+    hint:
+      'Contra qué se recorta el borrador y qué lista el aviso: los departamentos en tierra, ' +
+      'las zonas de la Metarea VI en el mar.',
+    lockedByCut: 'Deshacé el recorte para cambiar el alcance.',
   },
   emission: {
     areaTooLarge:

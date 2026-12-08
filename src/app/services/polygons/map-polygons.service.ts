@@ -21,6 +21,7 @@ import {
   LEAFLET_EDITABLE_EVENTS,
   CSS_VARIABLES,
   MAP_PANES,
+  type CoverageScope,
 } from '../../constants/map-polygons.constants';
 import { Z_INDEX, EDIT_STYLE, DEPARTMENT_STYLE } from '../../config/map-polygons.config';
 import {
@@ -43,6 +44,7 @@ export interface PolygonContextMenuState {
   hasDepartments: boolean;
   departmentsVisible: boolean;
   canUndoCut: boolean;
+  scope: CoverageScope;
   isLoadingCut: boolean;
   isLoadingDepartments: boolean;
   isLoadingAlerts: boolean;
@@ -99,6 +101,7 @@ export class MapPolygonsService {
       hasDepartments: !!polygon.departments && polygon.departments.length > 0,
       departmentsVisible: polygon.departmentsVisible || false,
       canUndoCut: !!polygon.originalCoordinates,
+      scope: this.polygonService.scopeOf(polygon),
       isLoadingCut: this.polygonService.isPolygonBeingCut(anchor.polygonId),
       isLoadingDepartments: this.polygonService.isDepartmentsLoading(anchor.polygonId),
       isLoadingAlerts: this.polygonService.isAlertsLoading(anchor.polygonId),

@@ -9,6 +9,7 @@ import {
   PolygonContextMenuActionType,
 } from '../../../models/polygon-context-menu-action.model';
 import { ALERTS_TEXTS, COMMON_TEXTS } from '../../../texts';
+import { COVERAGE_SCOPE, CoverageScope } from '../../../constants';
 
 @Component({
   selector: 'app-polygon-context-menu',
@@ -25,6 +26,8 @@ export class PolygonContextMenuComponent {
   @Input() hasDepartments: boolean = false;
   @Input() departmentsVisible: boolean = false;
   @Input() canUndoCut: boolean = false;
+  /** What the cut runs against; names the cut action. */
+  @Input() scope: CoverageScope = COVERAGE_SCOPE.LAND;
   @Input() isLoadingCut: boolean = false;
   @Input() isLoadingDepartments: boolean = false;
   @Input() isLoadingAlerts: boolean = false;

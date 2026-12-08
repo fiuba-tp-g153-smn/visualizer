@@ -101,7 +101,7 @@
                       <button
                         mat-icon-button
                         (click)="cutPolygon(polygon.id)"
-                        [matTooltip]="polygonMenu.cutWithArgentina"
+                        [matTooltip]="cutTooltip(polygon)"
                         data-testid="alerts-draft-cut"
                         [disabled]="isLoadingCut(polygon) || isLoadingAlerts(polygon)"
                       >
@@ -144,6 +144,15 @@
                   </div>
 
                   <mat-divider />
+
+                  @if (metareaEnabled()) {
+                    <app-coverage-scope-selector
+                      [scope]="scopeOf(polygon)"
+                      [locked]="canUndoCut(polygon)"
+                      [disabled]="isLoadingCut(polygon) || isLoadingAlerts(polygon)"
+                      (scopeChange)="setScope(polygon.id, $event)"
+                    />
+                  }
 
                   @if (hasDepartments(polygon)) {
                     <app-department-list
