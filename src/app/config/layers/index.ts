@@ -44,6 +44,7 @@ export { GFS_SUBGROUP } from './gfs/config';
 
 // Metarea VI configuration
 export { METAREA_VI_SUBGROUP, METAREA_VI_DATA_URL } from './metarea-vi/config';
+export { METAREA_VI_ZONE_LABELS, type MetareaZoneCode, metareaZoneLabel } from './metarea-vi/zones';
 
 // Synchronized playback groups
 export { SYNC_GROUPS, syncGroupForCategory } from './sync-groups.config';

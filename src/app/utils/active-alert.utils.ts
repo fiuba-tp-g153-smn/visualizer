@@ -2,6 +2,7 @@ import {
   ActiveAlert,
   ActiveAlertDepartment,
   ActiveAlertResponse,
+  AlertMetareaZone,
   Department,
   LatLng,
   PendingAlert,
@@ -9,6 +10,7 @@ import {
 } from '../models/geo';
 import { DepartmentListItem } from '../components/overlay/main-menu/alerts-panel/department-list/department-list';
 import { ALERTS_TEXTS } from '../texts';
+import { metareaZoneLabel } from '../config/layers/metarea-vi/zones';
 
 /**
  * Marker the backend uses when no departments fall inside the area.
@@ -108,11 +110,20 @@ export function withDepartmentGeometries(
   return departments.map((dept) => ({ ...dept, geometry: geometryByName.get(dept.name) }));
 }
 
+/**
+ * The alert's METAREA VI zones from the stored codes, in the order given (the
+ * bulletin's). A backend that predates them sends no list: no zones.
+ */
+export function toAlertMetareaZones(codes: ReadonlyArray<string> | undefined): AlertMetareaZone[] {
+  return (codes ?? []).map((code) => ({ code, label: metareaZoneLabel(code) }));
+}
+
 export function toActiveAlert(res: ActiveAlertResponse): ActiveAlert {
   return {
     alertId: res.alert_id,
     phenomenon: res.phenomenon,
     departments: parseAffectedDepartments(res.area),
+    metareaZones: toAlertMetareaZones(res.metarea_zones),
     coordinates: parseActiveAlertPolygon(res.polygon),
     startDatetime: new Date(res.start_datetime),
     endDatetime: new Date(res.end_datetime),
@@ -124,6 +135,7 @@ export function toPendingAlert(res: PendingAlertResponse, baseUrl: string): Pend
     alertId: res.alert_id,
     phenomenon: res.phenomenon,
     departments: parseAffectedDepartments(res.area),
+    metareaZones: toAlertMetareaZones(res.metarea_zones),
     coordinates: parseActiveAlertPolygon(res.polygon),
     gifGralUrl: `${baseUrl}${res.gif_gral_url}`,
     gifAreaUrl: `${baseUrl}${res.gif_area_url}`,

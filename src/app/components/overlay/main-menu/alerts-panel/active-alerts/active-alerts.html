@@ -37,6 +37,10 @@
             <span class="detail-value">{{ details.noDepartments }}</span>
           </app-detail-item>
         }
+
+        @if (alert.metareaZones.length > 0) {
+          <app-metarea-zone-list [zones]="alert.metareaZones" />
+        }
       </app-alert-list-item>
       @if (!$last) {
         <mat-divider />
