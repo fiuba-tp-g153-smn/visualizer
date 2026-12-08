@@ -1,0 +1,24 @@
+@use '@angular/material' as mat;
+
+:host {
+  display: contents;
+}
+
+.coverage-scope-selector {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+// Compact, like the other draft detail rows; the selected option takes the
+// primary colour instead of the theme's secondary (yellow) container.
+.coverage-scope-selector__group {
+  @include mat.button-toggle-density(-3);
+  @include mat.button-toggle-overrides(
+    (
+      selected-state-background-color: var(--mat-sys-primary),
+      selected-state-text-color: var(--mat-sys-on-primary),
+    )
+  );
+  font-size: 12px;
+}

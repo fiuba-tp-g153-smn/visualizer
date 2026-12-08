@@ -12,6 +12,7 @@ import {
   GifPreviewDialogData,
 } from '../../../../floating/gif-preview-dialog/gif-preview-dialog';
 import { DepartmentListComponent, DepartmentListItem } from '../department-list/department-list';
+import { MetareaZoneListComponent } from '../metarea-zone-list/metarea-zone-list';
 import { MapInfoService } from '../../../../../services/layers/map-info.service';
 import { AlertListItemComponent, DetailRowConfig } from '../alert-list-item/alert-list-item';
 import { DetailItemComponent } from '../../../../shared/detail-item/detail-item';
@@ -30,6 +31,7 @@ import { ALERTS_TEXTS, COMMON_TEXTS } from '../../../../../texts';
     MatTooltipModule,
     MatDividerModule,
     DepartmentListComponent,
+    MetareaZoneListComponent,
     AlertListItemComponent,
     DetailItemComponent,
   ],

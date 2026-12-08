@@ -1,0 +1,32 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+// Same panel as the department list, one zone per line: there are at most 14
+// and some names are long ("F (COSTA DE FIN DEL MUNDO)").
+.zone-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background-color: var(--mat-sys-surface-container-low);
+  border-radius: 6px;
+}
+
+.zone-item {
+  padding: 2px 6px;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface);
+  border-radius: 4px;
+  cursor: default;
+
+  &:hover {
+    background-color: var(--mat-sys-surface-container-high);
+  }
+
+  &--clickable {
+    cursor: pointer;
+  }
+}

@@ -101,7 +101,7 @@
                       <button
                         mat-icon-button
                         (click)="cutPolygon(polygon.id)"
-                        [matTooltip]="polygonMenu.cutWithArgentina"
+                        [matTooltip]="cutTooltip(polygon)"
                         data-testid="alerts-draft-cut"
                         [disabled]="isLoadingCut(polygon) || isLoadingAlerts(polygon)"
                       >
@@ -145,29 +145,63 @@
 
                   <mat-divider />
 
-                  @if (hasDepartments(polygon)) {
-                    <app-department-list
-                      [departments]="polygon.departments!"
-                      (departmentHover)="onDepartmentHover(polygon.id, $event)"
-                      (provinceHover)="onProvinceHover(polygon.id, $event)"
-                      (departmentLeave)="onDepartmentLeave()"
+                  @if (metareaEnabled()) {
+                    <app-coverage-scope-selector
+                      [scope]="scopeOf(polygon)"
+                      [locked]="canUndoCut(polygon)"
+                      [disabled]="isLoadingCut(polygon) || isLoadingAlerts(polygon)"
+                      (scopeChange)="setScope(polygon.id, $event)"
                     />
-                  } @else {
-                    <app-detail-item icon="map" [label]="details.departments">
-                      <app-detail-chip
-                        [tooltip]="t.detectDepartments"
-                        data-testid="alerts-departments-search"
-                        [disabled]="isLoadingDepartments(polygon)"
-                        (clicked)="loadDepartments(polygon.id)"
-                      >
-                        @if (isLoadingDepartments(polygon)) {
-                          <mat-icon class="spinning">autorenew</mat-icon>
-                        } @else {
-                          <mat-icon>search</mat-icon>
-                        }
-                        {{ t.searchDepartments }}
-                      </app-detail-chip>
-                    </app-detail-item>
+                  }
+
+                  <!-- A sea-only alert lists no departments. -->
+                  @if (showsDepartments(polygon)) {
+                    @if (hasDepartments(polygon)) {
+                      <app-department-list
+                        [departments]="polygon.departments!"
+                        (departmentHover)="onDepartmentHover(polygon.id, $event)"
+                        (provinceHover)="onProvinceHover(polygon.id, $event)"
+                        (departmentLeave)="onDepartmentLeave()"
+                      />
+                    } @else {
+                      <app-detail-item icon="map" [label]="details.departments">
+                        <app-detail-chip
+                          [tooltip]="t.detectDepartments"
+                          data-testid="alerts-departments-search"
+                          [disabled]="isLoadingDepartments(polygon)"
+                          (clicked)="loadDepartments(polygon.id)"
+                        >
+                          @if (isLoadingDepartments(polygon)) {
+                            <mat-icon class="spinning">autorenew</mat-icon>
+                          } @else {
+                            <mat-icon>search</mat-icon>
+                          }
+                          {{ t.searchDepartments }}
+                        </app-detail-chip>
+                      </app-detail-item>
+                    }
+                  }
+
+                  @if (showsMetareaZones(polygon)) {
+                    @if (polygon.metareaZones; as zones) {
+                      <app-metarea-zone-list [zones]="zones" />
+                    } @else {
+                      <app-detail-item icon="waves" [label]="details.metareaZones">
+                        <app-detail-chip
+                          [tooltip]="t.detectMetareaZones"
+                          data-testid="alerts-metarea-zones-search"
+                          [disabled]="isLoadingMetareaZones(polygon)"
+                          (clicked)="loadMetareaZones(polygon.id)"
+                        >
+                          @if (isLoadingMetareaZones(polygon)) {
+                            <mat-icon class="spinning">autorenew</mat-icon>
+                          } @else {
+                            <mat-icon>search</mat-icon>
+                          }
+                          {{ t.searchMetareaZones }}
+                        </app-detail-chip>
+                      </app-detail-item>
+                    }
                   }
 
                   <button

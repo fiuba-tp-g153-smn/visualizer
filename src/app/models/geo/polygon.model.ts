@@ -1,6 +1,7 @@
 import { Department } from './department.model';
+import { MetareaZone } from './metarea-zone.model';
 import { LatLng } from './coordinate.model';
-import { PolygonStatus } from '../../constants';
+import { CoverageScope, PolygonStatus } from '../../constants';
 
 /**
  * Representa un polígono en el mapa
@@ -52,9 +53,21 @@ export interface Polygon {
   departmentsVisible?: boolean;
 
   /**
+   * Zonas de la METAREA VI que cubre el polígono, en el orden del boletín.
+   * Ausente mientras no se buscaron; vacío si no cubre ninguna.
+   */
+  metareaZones?: MetareaZone[];
+
+  /**
    * Coordenadas originales antes de recortar (para deshacer)
    */
   originalCoordinates?: Array<LatLng>;
+
+  /**
+   * Superficie contra la que se recorta y se emite el aviso. Ausente en los
+   * borradores anteriores a la METAREA VI: equivale a `land`.
+   */
+  scope?: CoverageScope;
 
   /**
    * Estado transitorio del polígono (p. ej. generación de aviso en curso).
@@ -87,7 +100,9 @@ export interface UpdatePolygonDto {
   visible?: boolean;
   departments?: Department[];
   departmentsVisible?: boolean;
+  metareaZones?: MetareaZone[];
   originalCoordinates?: Array<LatLng>;
+  scope?: CoverageScope;
   status?: PolygonStatus;
   jobId?: string;
 }

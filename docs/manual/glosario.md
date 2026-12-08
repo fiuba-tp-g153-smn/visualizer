@@ -77,7 +77,13 @@ Nivel de detalle
 :   De 1 a 5: con cuánta fidelidad se recorta el contorno del país al calcular el área.
 
 Recorte
-:   Ajustar un polígono al territorio argentino. Tiene deshacer.
+:   Ajustar un polígono a su alcance: el territorio argentino, el mar de la Metarea VI o los dos.
+    Tiene deshacer.
+
+Alcance
+:   Tierra, Mar o Tierra y mar. Decide contra qué se recorta un borrador y si el aviso lista
+    departamentos, zonas de la Metarea VI o las dos cosas. Sólo aparece con la Metarea VI
+    habilitada en el servicio de avisos.
 
 Pendiente y activo
 :   Los dos estados de un aviso emitido. Pendiente: sin formulario completado. Activo:
@@ -122,3 +128,4 @@ Estación convencional
 Metarea VI
 :   La región marítima del Atlántico Sudoccidental en la que el SMN emite el pronóstico para la
     navegación. La capa del mismo nombre dibuja los límites de sus zonas costeras y áreas oceánicas.
+    Los avisos que cubren mar listan las zonas afectadas con esos mismos nombres.

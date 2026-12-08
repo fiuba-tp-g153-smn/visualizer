@@ -56,7 +56,7 @@ la segunda apunta a la base del SMN. Nada en el código distingue una cosa de la
 | Volumen | Contenido | Copia única |
 |---|---|---|
 | `mysql_data` | La base de avisos, con `taviso_temporal` | Sí |
-| `alerts_service_data` | Las capas del IGN simplificadas por nivel; `history.db`, `jobs.sqlite`, `metrics.sqlite` | Sí para las tres bases; las capas se regeneran desde el IGN |
+| `alerts_service_data` | Las capas del IGN simplificadas por nivel y el mar de la Metarea VI por nivel; `history.db`, `jobs.sqlite`, `metrics.sqlite` | Sí para las tres bases; las capas se regeneran desde el IGN |
 | `alerts_output` | Los GIF generados, servidos como estáticos bajo `/alerts/` | Sí. Nunca se borran y no hay tope. |
 
 Las tipografías, los logos y el recuadro de referencia van dentro de la imagen. No se montan
@@ -87,7 +87,8 @@ gracia:
 2. Limpia temporales huérfanos.
 3. Reconcilia las capas en disco con el bucket. Si faltan capas y falla S3/IGN, registra el
    fallo y continúa con el estado local disponible.
-4. Descarga del IGN y simplifica los niveles que falten, en un subproceso.
+4. Descarga del IGN y simplifica los niveles que falten, en un subproceso. Después genera, también
+   en un subproceso, el mar de la Metarea VI de cada nivel que no esté al día.
 5. Construye los índices de departamentos y provincias y dos cachés de dibujo.
 6. Migra sus bases SQLite y atiende HTTP. Si la preparación quedó incompleta, un reintentador
    de fondo recupera capas y reconstruye cachés hasta completar la sincronización.
@@ -127,8 +128,8 @@ Los dos tiempos límite se enciman: el render vence primero, así que un render 
 como `generation_failed` y no como `timeout`.
 
 !!! warning "El control de admisión no cubre la intersección"
-    Las dos rutas de intersección corren en el mismo hilo que atiende las peticiones y sin límite
-    de tamaño. Un polígono grande bloquea el servicio entero. Es el punto de saturación más
+    Las rutas de intersección, incluidas las de la Metarea VI, corren en el mismo hilo que atiende
+    las peticiones y sin límite de tamaño. Un polígono grande bloquea el servicio entero. Es el punto de saturación más
     fácil de alcanzar. Ver [19.3 Endurecimiento](../seguridad/endurecimiento.md).
 
 ## Niveles de detalle
@@ -146,6 +147,30 @@ Los departamentos tienen una única tolerancia, `0.005`. Cambiar una tolerancia 
 dispara una purga completa y una nueva descarga del IGN. Cada capa vive en memoria mientras se use,
 con 30 minutos de expiración por inactividad; un barrido cada 60 s la limpia.
 
+## Metarea VI
+
+El servicio puede recortar un aviso contra el mar de la Metarea VI y registrar qué zonas marítimas
+cubre. Es el dueño de esa geometría: los polígonos de las 14 zonas y la tierra de los países
+vecinos van dentro de la imagen (`resources/metarea_vi/`), y la copia de las líneas que dibuja la
+aplicación sale del mismo script. Todo depende de dos flags de `settings.json`, apagados por
+defecto y con su variable de entorno:
+
+| Flag | Variable | Qué habilita |
+|---|---|---|
+| `metarea.enabled` | `METAREA_ENABLED` | Los alcances de mar, `/intersect/metarea` y la columna `Zonas_metarea` de `taviso_temporal`, en escritura y en `/alerts/pending` |
+| `metarea.read_taviso_zones` | `METAREA_READ_TAVISO_ZONES` | Leer `Zonas_metarea` de `taviso` en `/alerts` |
+
+Van separados porque la tabla del SMN puede recibir la columna después que la propia: leerla
+antes de que exista rompe los avisos vigentes. Con los flags apagados el servicio escribe igual
+que antes y sus respuestas sólo suman campos vacíos, pero igual construye el mar de cada nivel: la zona menos la tierra
+argentina de ese nivel y la de los vecinos, en `data/`, con respaldo en S3. Mientras no exista,
+las rutas de mar responden `503`.
+
+Un aviso de alcance Tierra lista departamentos; uno de Mar, sólo zonas; uno de Tierra y mar,
+las dos cosas. Las zonas se calculan en el nivel 7 y se guardan por código, separadas por coma y
+en el orden del boletín. La columna la crea la revisión `010` sólo donde corre Alembic; en
+producción la agregan los dueños de la base antes de prender el flag.
+
 ## Catálogo de fenómenos
 
 El catálogo está en el código: 28 entradas con códigos dispersos entre 1 y 92. El código 50 no
@@ -155,7 +180,8 @@ las entradas sin texto antes de mostrarlas.
 ## Tareas programadas
 
 Una tarea de cron del planificador: el refresco de capas, con el cron `0 3 * * 0`, los domingos a las
-03:00 UTC. Aparte corren dos bucles: el muestreador de métricas cada 60 s y el supervisor de
+03:00 UTC. Al terminar reconstruye el mar de la Metarea VI con las capas nuevas; si no puede, el
+refresco se registra como fallido. Aparte corren dos bucles: el muestreador de métricas cada 60 s y el supervisor de
 workers cada 30 s. Ante capas degradadas, un reintentador temporal usa
 `layer.sync_retry.initial_seconds` y `max_seconds` (30 y 600 s).
 

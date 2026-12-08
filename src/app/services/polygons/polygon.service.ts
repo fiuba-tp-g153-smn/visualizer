@@ -1,14 +1,20 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, WritableSignal, signal, computed, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Polygon, CreatePolygonDto, UpdatePolygonDto, DepartmentRef } from '../../models/geo';
+import {
+  Polygon,
+  CreatePolygonDto,
+  UpdatePolygonDto,
+  DepartmentRef,
+  LatLng,
+} from '../../models/geo';
 import {
   AlertJobAccepted,
   AlertsLimitsResponse,
   DepartmentIntersectionService,
 } from './department-intersection.service';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import { DEFAULT_MAX_POLYGON_VERTICES } from '../../config/polygon.config';
-import { POLYGON_STATUS, STORAGE_KEYS } from '../../constants';
+import { COVERAGE_SCOPE, CoverageScope, POLYGON_STATUS, STORAGE_KEYS } from '../../constants';
 import { LocalStorageService } from '../storage/local-storage.service';
 import { NotificationService } from '../notifications/notification.service';
 import { ALERTS_TEXTS } from '../../texts';
@@ -26,6 +32,7 @@ export class PolygonService {
 
   private readonly loadingCut = signal<Set<string>>(new Set());
   private readonly loadingDepartments = signal<Set<string>>(new Set());
+  private readonly loadingMetareaZones = signal<Set<string>>(new Set());
   private readonly loadingAlerts = signal<Set<string>>(new Set());
 
   private readonly hoveredDepartmentsSignal = signal<{
@@ -38,6 +45,10 @@ export class PolygonService {
 
   private readonly maxVerticesSignal = signal<number>(DEFAULT_MAX_POLYGON_VERTICES);
   readonly maxVertices = this.maxVerticesSignal.asReadonly();
+
+  /** Whether alerts-service cuts and emits against METAREA VI sea (`/alerts/limits`). */
+  private readonly metareaEnabledSignal = signal<boolean>(false);
+  readonly metareaEnabled = this.metareaEnabledSignal.asReadonly();
 
   readonly allPolygons = this.polygons.asReadonly();
 
@@ -57,6 +68,10 @@ export class PolygonService {
     return this.loadingDepartments().has(id);
   }
 
+  isMetareaZonesLoading(id: string): boolean {
+    return this.loadingMetareaZones().has(id);
+  }
+
   isAlertsLoading(id: string): boolean {
     return this.loadingAlerts().has(id);
   }
@@ -64,14 +79,36 @@ export class PolygonService {
   constructor() {
     this.loadFromStorage();
     this.loadDetailLevelFromStorage();
-    this.loadMaxVertices();
+    this.loadLimits();
     this.restoreSubmittingState();
   }
 
-  private loadMaxVertices(): void {
-    this.departmentIntersectionService.getMaxPolygonVertices().subscribe((max) => {
-      this.maxVerticesSignal.set(max);
+  private loadLimits(): void {
+    this.departmentIntersectionService.getAlertsLimits().subscribe((limits) => {
+      this.maxVerticesSignal.set(limits.max_vertex_count);
+      this.metareaEnabledSignal.set(limits.metarea_enabled === true);
     });
+  }
+
+  /**
+   * The surface the draft is cut against and emitted with. A draft without a
+   * scope, or any draft while METAREA VI is off, is land: what it was before.
+   */
+  scopeOf(polygon: Polygon): CoverageScope {
+    if (!this.metareaEnabledSignal()) return COVERAGE_SCOPE.LAND;
+    return polygon.scope ?? COVERAGE_SCOPE.LAND;
+  }
+
+  /**
+   * Changes the draft's scope. Refused while a cut is applied (it was made
+   * against the previous scope; undo it first) or while the draft is busy.
+   */
+  setScope(id: string, scope: CoverageScope): boolean {
+    const polygon = this.getPolygonById(id);
+    if (!polygon || polygon.originalCoordinates) return false;
+    if (this.isPolygonBeingCut(id) || this.isAlertsLoading(id)) return false;
+
+    return this.updatePolygon(id, { scope });
   }
 
   exceedsMaxVertices(polygon: Polygon): boolean {
@@ -123,9 +160,15 @@ export class PolygonService {
         };
       }
 
+      // Zones are of the geometry alone, so any new geometry drops them, the
+      // cut and its undo included.
+      const clearZones =
+        dto.coordinates && dto.metareaZones === undefined ? { metareaZones: undefined } : {};
+
       updated[index] = {
         ...current,
         ...clearData,
+        ...clearZones,
         ...dto,
         updatedAt: new Date(),
       };
@@ -204,12 +247,7 @@ export class PolygonService {
     });
 
     try {
-      const cutCoordinates = await firstValueFrom(
-        this.departmentIntersectionService.intersectCountry(
-          polygon.coordinates,
-          this.detailLevel(),
-        ),
-      );
+      const cutCoordinates = await firstValueFrom(this.requestCut(polygon));
 
       if (cutCoordinates.length === 0) {
         console.error('[PolygonService] El resultado del corte está vacío');
@@ -235,6 +273,22 @@ export class PolygonService {
         return newSet;
       });
     }
+  }
+
+  /** Land keeps today's `/intersect/country`; the sea scopes need `/intersect/coverage`. */
+  private requestCut(polygon: Polygon): Observable<Array<LatLng>> {
+    const scope = this.scopeOf(polygon);
+    if (scope === COVERAGE_SCOPE.LAND) {
+      return this.departmentIntersectionService.intersectCountry(
+        polygon.coordinates,
+        this.detailLevel(),
+      );
+    }
+    return this.departmentIntersectionService.intersectCoverage(
+      polygon.coordinates,
+      scope,
+      this.detailLevel(),
+    );
   }
 
   undoCut(id: string): boolean {
@@ -280,6 +334,35 @@ export class PolygonService {
     }
   }
 
+  /** Fetches the METAREA VI zones the draft covers and stores them on it. */
+  async loadMetareaZones(id: string): Promise<boolean> {
+    const polygon = this.getPolygonById(id);
+    if (!polygon) return false;
+
+    this.setLoading(this.loadingMetareaZones, id, true);
+    try {
+      const zones = await firstValueFrom(
+        this.departmentIntersectionService.intersectMetarea(polygon.coordinates),
+      );
+      this.updatePolygon(id, { metareaZones: zones });
+      return true;
+    } catch (error) {
+      console.error('Error al cargar zonas de la Metarea VI:', error);
+      return false;
+    } finally {
+      this.setLoading(this.loadingMetareaZones, id, false);
+    }
+  }
+
+  private setLoading(loading: WritableSignal<Set<string>>, id: string, isLoading: boolean): void {
+    loading.update((set) => {
+      const next = new Set(set);
+      if (isLoading) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
   /**
    * Queues background generation of an alert for the polygon. Returns the
    * accepted job (the draft stays marked as submitting while it generates) or
@@ -299,7 +382,11 @@ export class PolygonService {
     try {
       // The draft and loading state are kept; the job runs in the background.
       const accepted = await firstValueFrom(
-        this.departmentIntersectionService.generateAlerts(polygon.coordinates, phenomenonCode),
+        this.departmentIntersectionService.generateAlerts(
+          polygon.coordinates,
+          phenomenonCode,
+          this.scopeOf(polygon),
+        ),
       );
       // Persisted so the job can be resumed (polled to completion) if the page
       // reloads while it's still running.

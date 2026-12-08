@@ -128,6 +128,32 @@ const DRAFT = {
   updatedAt: '2026-09-08T12:00:00.000Z',
 };
 
+/** A draft over the coast of Mar del Plata reaching out to sea: land and Metarea VI zones. */
+const COAST_DRAFT = {
+  id: 'polygon_1765200000000_docs002',
+  name: '',
+  draftNumber: 1,
+  coordinates: [[-37.4, -58.2], [-37.4, -55.8], [-39.4, -55.8], [-39.4, -58.2]],
+  visible: true,
+  createdAt: '2026-12-08T12:00:00.000Z',
+  updatedAt: '2026-12-08T12:00:00.000Z',
+};
+const coastDraft = (scope: 'land' | 'sea' | 'land_sea') => ({ ...COAST_DRAFT, scope });
+const COAST_ITEM = `[data-testid="alerts-draft-${COAST_DRAFT.id}"]`;
+const METAREA_LAYER = { id: 'metarea-vi', visible: true, opacity: 1, zIndex: 2, type: 'vector' };
+
+/**
+ * Pins the map view. The view is not persisted, so a shot that needs another
+ * centre or zoom sets it through Angular's dev-mode debug API (`ng serve` only).
+ */
+const setView = (lat: number, lng: number, zoom: number): Step => ({
+  do: 'evaluate',
+  script:
+    "ng.getComponent(document.querySelector('app-map-container'))" +
+    `.map.setView([${lat}, ${lng}], ${zoom}, { animate: false })`,
+  pauseMs: 500,
+});
+
 const SHOT = { width: 1440, height: 900 };
 const CLIP = { width: 1280, height: 800 };
 const PANEL = '[data-testid="menu-panel"]';
@@ -239,6 +265,11 @@ export const SHOTS: Shot[] = [
       { do: 'click', target: '[data-testid="layers-group-ign-wms"] mat-expansion-panel-header', pauseMs: 900 },
     ],
     waitFor: '[data-testid="layers-subgroup-ign-limits"]',
+  },
+  {
+    id: '03-metarea', kind: 'shot', output: 'docs/imgs/manual/03-metarea.png', viewport: SHOT, route: '/',
+    seed: seed({ 'active-layers': [wms(PROVINCIA, 1), METAREA_LAYER] }),
+    steps: [setView(-46.5, -58, 5)],
   },
   {
     id: '03-grupo-toggle', kind: 'clip', output: 'docs/videos/03-grupo-toggle.webm', viewport: CLIP, route: '/',
@@ -433,6 +464,38 @@ export const SHOTS: Shot[] = [
     waitFor: '[data-testid="alerts-department-province"]',
   },
   {
+    // Needs alerts-service with METAREA_ENABLED: the scope row only shows then.
+    id: '06-alcance', kind: 'clip', output: 'docs/videos/06-alcance.webm', viewport: CLIP, route: '/',
+    seed: seed({ 'active-layers': [wms(PROVINCIA, 1), METAREA_LAYER], polygons: [coastDraft('land')], 'polygon-next-draft-number': '2' }),
+    steps: [
+      ...openPanel('alerts'),
+      // The polygon right of the panel, which covers the map's left ~550 px.
+      setView(-38.4, -60, 7),
+      { do: 'click', target: `${COAST_ITEM} [data-testid="alerts-draft-scope-sea"] button`, pauseMs: 900 },
+      { do: 'hover', target: `${COAST_ITEM} [data-testid="alerts-draft-cut"]`, steps: 20, pauseMs: 1500 },
+      { do: 'click', target: `${COAST_ITEM} [data-testid="alerts-draft-cut"]`, pauseMs: 500 },
+      { do: 'waitFor', target: `${COAST_ITEM} [data-testid="alerts-draft-undo-cut"]`, timeoutMs: 60000, pauseMs: 1500 },
+    ],
+    tailMs: 1500,
+  },
+  {
+    // Needs alerts-service with METAREA_ENABLED.
+    id: '06-zonas', kind: 'shot', output: 'docs/imgs/manual/06-zonas.png', viewport: SHOT, route: '/',
+    seed: seed({ 'active-layers': [wms(PROVINCIA, 1), METAREA_LAYER], polygons: [coastDraft('land_sea')], 'polygon-next-draft-number': '2' }),
+    steps: [
+      ...openPanel('alerts'),
+      // The polygon right of the panel, which covers the map's left ~550 px.
+      setView(-38.4, -60, 7),
+      { do: 'click', target: `${COAST_ITEM} [data-testid="alerts-departments-search"] button`, pauseMs: 800 },
+      { do: 'waitFor', target: `${COAST_ITEM} [data-testid="alerts-departments-toggle"] button`, timeoutMs: 60000 },
+      { do: 'click', target: `${COAST_ITEM} [data-testid="alerts-metarea-zones-search"] button`, pauseMs: 800 },
+      { do: 'waitFor', target: `${COAST_ITEM} [data-testid="alerts-metarea-zones-toggle"] button`, timeoutMs: 60000 },
+      { do: 'click', target: `${COAST_ITEM} [data-testid="alerts-metarea-zones-toggle"] button`, pauseMs: 900 },
+    ],
+    waitFor: '[data-testid="alerts-metarea-zone"]',
+    annotate: [`${COAST_ITEM} [data-testid="alerts-draft-scope"]`, `${COAST_ITEM} app-metarea-zone-list`],
+  },
+  {
     id: '06-generar-dialogo', kind: 'shot', output: 'docs/imgs/manual/06-generar-dialogo.png', viewport: SHOT, route: '/',
     seed: seed({ polygons: [DRAFT], 'polygon-next-draft-number': '2' }),
     steps: [
@@ -462,8 +525,13 @@ export const SHOTS: Shot[] = [
   {
     id: '06-emitidos', kind: 'shot', output: 'docs/imgs/manual/06-emitidos.png', viewport: SHOT, route: '/',
     seed: seed({ 'alerts-visibility': { active: true, pending: true } }),
-    steps: [...openPanel('alerts'), { do: 'click', target: '[data-testid="alerts-tab-emitted"]', pauseMs: 2500 }],
-    waitFor: '[data-testid="alerts-emitted"]', clip: PANEL,
+    // With METAREA_ENABLED, a sea-only pending alert shows its zones, expanded here.
+    steps: [
+      ...openPanel('alerts'),
+      { do: 'click', target: '[data-testid="alerts-tab-emitted"]', pauseMs: 2500 },
+      { do: 'click', target: '[data-testid^="alerts-pending-"] [data-testid="alerts-metarea-zones-toggle"] button', pauseMs: 900 },
+    ],
+    waitFor: '[data-testid="alerts-metarea-zone"]', clip: PANEL,
   },
 
   // 7. Panel de estado

@@ -26,7 +26,7 @@ describe('Metarea VI menu registration', () => {
     });
   });
 
-  it('reads the same-origin GeoJSON built by scripts/metarea-vi', () => {
+  it('reads the same-origin GeoJSON vendored from alerts-service', () => {
     const layer = METAREA_VI_SUBGROUP.layers[0] as StaticVectorLayer;
     expect(layer.dataUrl).toBe(METAREA_VI_DATA_URL);
     expect(METAREA_VI_DATA_URL).toBe('/geo/metarea-vi.json');

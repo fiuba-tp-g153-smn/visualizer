@@ -6,7 +6,7 @@
  * (`IdAviso_temporal`), which is DIFFERENT from active alerts' `IdAlerta`.
  */
 
-import { ActiveAlertDepartment } from './active-alert.model';
+import { ActiveAlertDepartment, AlertMetareaZone } from './active-alert.model';
 import { LatLng } from './coordinate.model';
 
 /**
@@ -26,6 +26,11 @@ export interface PendingAlertResponse {
   gif_gral_url: string;
   /** Relative URL path to the zoomed-area GIF */
   gif_area_url: string;
+  /**
+   * METAREA VI zone codes in the bulletin's order; empty when none or while
+   * METAREA VI is off. Absent from an older backend.
+   */
+  metarea_zones?: string[];
 }
 
 /**
@@ -38,6 +43,8 @@ export interface PendingAlert {
   phenomenon: string;
   /** Affected departments parsed from the backend `area` HTML, sorted by name */
   departments: ReadonlyArray<ActiveAlertDepartment>;
+  /** METAREA VI zones in the bulletin's order; empty for a land alert */
+  metareaZones: ReadonlyArray<AlertMetareaZone>;
   /** Polygon vertices as Leaflet [lat, lng] pairs */
   coordinates: ReadonlyArray<LatLng>;
   /** Absolute URL to the full-country GIF */

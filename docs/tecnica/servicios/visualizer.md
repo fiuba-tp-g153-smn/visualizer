@@ -101,7 +101,10 @@ Sólo lo que cambia una decisión operativa:
 - El catálogo tiene 175 capas en seis grupos: satélite 6, radar 129 (19 radares RMA con 6
   productos y 3 del INTA con 5), modelos 14, estaciones 7, referencia del IGN 18 y Metarea VI 1. Cuáles tienen datos
   lo decide el procesador, no el catálogo. Metarea VI es la excepción: es un archivo estático del
-  propio front (`public/geo/metarea-vi.json`), no pasa por el servicio de datos.
+  propio front (`public/geo/metarea-vi.json`), no pasa por el servicio de datos. Es una copia del
+  que genera el servicio de avisos (`scripts/metarea_vi/frontend/metarea-vi.json`), dueño de la
+  geometría de las zonas; el campo `version` del archivo es el mismo que anuncia
+  `/alerts/limits`. Si cambian las zonas o sus nombres, se regenera allá y se vuelve a copiar.
 - Tres bandas de dibujado: datos de 1 a 1000, referencia de 1001 a 2000, puntos de 2001 a 3000.
   Una capa sólo se reordena dentro de su banda.
 - Las capas activas se refrescan cada 10 s contra el servicio de datos. Con muchas capas

@@ -1,0 +1,35 @@
+<app-detail-item icon="waves" [label]="details.metareaZones">
+  @if (zones().length === 0) {
+    <span class="detail-value" data-testid="alerts-metarea-zones-none">{{
+      details.noMetareaZones
+    }}</span>
+  } @else {
+    <app-detail-chip
+      [expanded]="expanded()"
+      [tooltip]="expanded() ? details.hideList : details.showList"
+      (clicked)="toggle()"
+      data-testid="alerts-metarea-zones-toggle"
+    >
+      {{ zones().length }}
+      <mat-icon class="chevron" [class.chevron--expanded]="expanded()">expand_more</mat-icon>
+    </app-detail-chip>
+  }
+</app-detail-item>
+
+@if (expanded() && zones().length > 0) {
+  <div class="zone-items">
+    @for (zone of zones(); track zone.code) {
+      <div
+        class="zone-item"
+        [class.zone-item--clickable]="!!zone.intersection"
+        [matTooltip]="details.centerOnZone"
+        [matTooltipDisabled]="!zone.intersection"
+        matTooltipShowDelay="500"
+        (click)="onClick(zone)"
+        data-testid="alerts-metarea-zone"
+      >
+        {{ zone.label }}
+      </div>
+    }
+  </div>
+}

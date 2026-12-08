@@ -12,6 +12,7 @@ import {
   withDepartmentGeometries,
 } from '../../../../../utils/active-alert.utils';
 import { DepartmentListComponent, DepartmentListItem } from '../department-list/department-list';
+import { MetareaZoneListComponent } from '../metarea-zone-list/metarea-zone-list';
 import { AlertListItemComponent, DetailRowConfig } from '../alert-list-item/alert-list-item';
 import { DetailItemComponent } from '../../../../shared/detail-item/detail-item';
 import { MapInfoService } from '../../../../../services/layers/map-info.service';
@@ -30,6 +31,7 @@ import { ALERTS_TEXTS, COMMON_TEXTS } from '../../../../../texts';
     MatTooltipModule,
     MatDividerModule,
     DepartmentListComponent,
+    MetareaZoneListComponent,
     AlertListItemComponent,
     DetailItemComponent,
   ],

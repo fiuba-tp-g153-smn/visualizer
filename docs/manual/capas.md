@@ -136,9 +136,14 @@ pronóstico marítimo de la METAREA VI: las zonas costeras, del Río de la Plata
 áreas oceánicas, hasta los 20° O y los 60° S. Se dibuja como líneas punteadas, sin relleno, en el
 bloque de referencia.
 
-Cada zona lleva su nombre corto, el mismo del mapa oficial del SHN: NORTE, CENTRO OESTE, DRAKE y
-así con las áreas oceánicas, que se ven siempre. Las zonas costeras (RIO DE LA PLATA y de la A a
-la G) son más angostas: sus nombres aparecen desde el zoom 5, para que no se pisen.
+Cada zona lleva su nombre, el mismo del mapa oficial del SHN. Los de las áreas oceánicas (NORTE,
+CENTRO OESTE, DRAKE y así) se ven siempre. Las zonas costeras son más angostas y sus nombres,
+más largos, aparecen desde el zoom 5 para que no se pisen: RÍO DE LA PLATA, A (MAR DEL PLATA),
+B (RINCÓN BAHÍA BLANCA), C (PENÍNSULA DE VALDÉS), D (GOLFO SAN JORGE), E (PATAGONIA SUR),
+F (COSTA DE FIN DEL MUNDO) y G (ISLAS MALVINAS). La de la Zona F, la más angosta, aparece desde el
+zoom 6.
+
+![La capa Metarea VI en zoom 5, con las zonas costeras y las áreas oceánicas](../imgs/manual/03-metarea.png){ .doc-figure loading=lazy }
 
 Igual que las del IGN, no se anima ni tiene escala: en su fila sólo está la opacidad. Los límites
 vienen con la aplicación, así que la capa se dibuja aunque el servicio de datos no conteste.

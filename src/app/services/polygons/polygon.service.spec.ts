@@ -192,3 +192,182 @@ describe('PolygonService', () => {
     expect(reloaded.allPolygons().map((p) => p.id)).toEqual(['draft']);
   });
 });
+
+describe('PolygonService coverage scope', () => {
+  const CUT: GeoJSON.FeatureCollection = {
+    type: 'FeatureCollection',
+    features: [
+      {
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [-58.5, -34.6],
+              [-58.4, -34.7],
+              [-58.5, -34.7],
+              [-58.5, -34.6],
+            ],
+          ],
+        },
+      },
+    ],
+  };
+
+  let service: PolygonService;
+  let httpMock: HttpTestingController;
+
+  function setUp(limits: Record<string, unknown>): void {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(PolygonService);
+    httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne((req) => req.url.endsWith('/alerts/limits')).flush(limits);
+  }
+
+  const withMetarea = () => setUp({ max_vertex_count: 100, metarea_enabled: true });
+  const withoutMetarea = () => setUp({ max_vertex_count: 100, metarea_enabled: false });
+
+  beforeEach(() => localStorage.clear());
+
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+  });
+
+  async function cut(id: string, endsWith: string): Promise<URLSearchParams> {
+    const done = service.cutPolygon(id);
+    const req = httpMock.expectOne((r) => r.method === 'POST' && r.url.endsWith(endsWith));
+    req.flush(CUT);
+    expect(await done).toBe(true);
+    return new URLSearchParams(req.request.params.toString());
+  }
+
+  it('reads the capability from /alerts/limits; an older backend without it means off', () => {
+    setUp({ max_vertex_count: 100 });
+    expect(service.metareaEnabled()).toBe(false);
+
+    withMetarea();
+    expect(service.metareaEnabled()).toBe(true);
+  });
+
+  it('cuts a draft without a scope against /intersect/country, as before', async () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+
+    const params = await cut(polygon.id, '/intersect/country');
+
+    expect(params.get('detail_level')).toBe(String(service.detailLevel()));
+    expect(service.getPolygonById(polygon.id)?.originalCoordinates).toEqual(COORDINATES);
+  });
+
+  it.each(['sea', 'land_sea'] as const)(
+    'cuts a %s draft against /intersect/coverage with its scope and detail level',
+    async (scope) => {
+      withMetarea();
+      const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+      service.setScope(polygon.id, scope);
+
+      const params = await cut(polygon.id, '/intersect/coverage');
+
+      expect(params.get('scope')).toBe(scope);
+      expect(params.get('detail_level')).toBe(String(service.detailLevel()));
+    },
+  );
+
+  it('treats a sea draft as land while METAREA VI is off', async () => {
+    withoutMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    service.updatePolygon(polygon.id, { scope: 'sea' });
+
+    expect(service.scopeOf(service.getPolygonById(polygon.id)!)).toBe('land');
+    await cut(polygon.id, '/intersect/country');
+  });
+
+  it.each([
+    ['a draft without a scope', undefined, true, 'land'],
+    ['a sea draft', 'sea', true, 'sea'],
+    ['a sea draft while METAREA VI is off', 'sea', false, 'land'],
+  ] as const)('generateAlerts sends the scope of %s', async (_, scope, enabled, expected) => {
+    if (enabled) withMetarea();
+    else withoutMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    if (scope) service.updatePolygon(polygon.id, { scope });
+
+    const resultPromise = service.generateAlerts(polygon.id, 10);
+    const req = httpMock.expectOne(generateRequest);
+    req.flush(alertJobAccepted('job-1'), { status: 202, statusText: 'Accepted' });
+    await resultPromise;
+
+    expect(req.request.body).toEqual(
+      expect.objectContaining({ phenomenon_code: 10, scope: expected }),
+    );
+  });
+
+  it('refuses to change the scope while a cut is applied, and allows it once undone', async () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    await cut(polygon.id, '/intersect/country');
+
+    expect(service.setScope(polygon.id, 'sea')).toBe(false);
+    expect(service.getPolygonById(polygon.id)?.scope).toBeUndefined();
+
+    service.undoCut(polygon.id);
+    expect(service.setScope(polygon.id, 'sea')).toBe(true);
+    expect(service.getPolygonById(polygon.id)?.scope).toBe('sea');
+  });
+
+  it('stores the covered METAREA VI zones in the order alerts-service gives them', async () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    const piece = CUT.features[0].geometry;
+
+    const done = service.loadMetareaZones(polygon.id);
+    expect(service.isMetareaZonesLoading(polygon.id)).toBe(true);
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/intersect/metarea'))
+      .flush({
+        version: 'a6acb0786efd',
+        zones: [
+          {
+            code: 'RIO_DE_LA_PLATA',
+            label: 'RÍO DE LA PLATA',
+            name: 'Río de la Plata',
+            intersection: piece,
+          },
+          { code: 'A', label: 'A (MAR DEL PLATA)', name: 'Zona A', intersection: piece },
+        ],
+      });
+
+    expect(await done).toBe(true);
+    expect(service.isMetareaZonesLoading(polygon.id)).toBe(false);
+    expect(service.getPolygonById(polygon.id)?.metareaZones).toEqual([
+      { code: 'RIO_DE_LA_PLATA', label: 'RÍO DE LA PLATA', intersection: piece },
+      { code: 'A', label: 'A (MAR DEL PLATA)', intersection: piece },
+    ]);
+  });
+
+  it('drops the zones when the geometry changes, the cut included', async () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    service.setScope(polygon.id, 'sea');
+    service.updatePolygon(polygon.id, { metareaZones: [] });
+
+    await cut(polygon.id, '/intersect/coverage');
+
+    expect(service.getPolygonById(polygon.id)?.metareaZones).toBeUndefined();
+  });
+
+  it('persists the scope with the draft', () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    service.setScope(polygon.id, 'land_sea');
+
+    withMetarea();
+
+    expect(service.getPolygonById(polygon.id)?.scope).toBe('land_sea');
+  });
+});

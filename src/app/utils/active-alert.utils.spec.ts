@@ -6,6 +6,7 @@ import {
   parseActiveAlertPolygon,
   parseAffectedDepartments,
   toActiveAlert,
+  toAlertMetareaZones,
   toPendingAlert,
 } from './active-alert.utils';
 import { ActiveAlertResponse, PendingAlertResponse } from '../models/geo';
@@ -132,5 +133,66 @@ describe('toPendingAlert', () => {
     ]);
     expect(alert.gifGralUrl).toBe('http://localhost:8080/alerts/gral_alerta.gif');
     expect(alert.gifAreaUrl).toBe('http://localhost:8080/alerts/zoom_alerta.gif');
+  });
+});
+
+describe('toAlertMetareaZones', () => {
+  it('labels the stored codes and keeps their order (the bulletin’s)', () => {
+    expect(toAlertMetareaZones(['RIO_DE_LA_PLATA', 'A', 'CENTRO_OESTE'])).toEqual([
+      { code: 'RIO_DE_LA_PLATA', label: 'RÍO DE LA PLATA' },
+      { code: 'A', label: 'A (MAR DEL PLATA)' },
+      { code: 'CENTRO_OESTE', label: 'CENTRO OESTE' },
+    ]);
+  });
+
+  it('shows an unknown code as is', () => {
+    expect(toAlertMetareaZones(['A', 'ZONA_NUEVA'])).toEqual([
+      { code: 'A', label: 'A (MAR DEL PLATA)' },
+      { code: 'ZONA_NUEVA', label: 'ZONA_NUEVA' },
+    ]);
+  });
+
+  it('gives no zones for an empty list or one an older backend does not send', () => {
+    expect(toAlertMetareaZones([])).toEqual([]);
+    expect(toAlertMetareaZones(undefined)).toEqual([]);
+  });
+});
+
+describe('METAREA VI zones on emitted alerts', () => {
+  const active: ActiveAlertResponse = {
+    alert_id: 42,
+    phenomenon: 'VIENTO',
+    area: '(Sin departamentos en el área)',
+    polygon: '[-38.00,-56.00],[-38.50,-55.00],[-39.00,-56.00]',
+    start_datetime: '2026-06-01T10:00:00Z',
+    end_datetime: '2026-06-01T13:00:00Z',
+  };
+  const pending: PendingAlertResponse = {
+    alert_id: 7,
+    phenomenon: 'VIENTO',
+    area: '(Sin departamentos en el área)',
+    polygon: '[-38.00,-56.00],[-38.50,-55.00],[-39.00,-56.00]',
+    gif_gral_url: '/alerts/gral.gif',
+    gif_area_url: '/alerts/zoom.gif',
+  };
+
+  it('maps a response from an older backend, without metarea_zones, to no zones', () => {
+    expect(toActiveAlert(active).metareaZones).toEqual([]);
+    expect(toPendingAlert(pending, '').metareaZones).toEqual([]);
+  });
+
+  it('maps a sea-only alert to no departments and its zones', () => {
+    const zones = [
+      { code: 'A', label: 'A (MAR DEL PLATA)' },
+      { code: 'NORTE', label: 'NORTE' },
+    ];
+
+    const fromActive = toActiveAlert({ ...active, metarea_zones: ['A', 'NORTE'] });
+    const fromPending = toPendingAlert({ ...pending, metarea_zones: ['A', 'NORTE'] }, '');
+
+    expect(fromActive.departments).toEqual([]);
+    expect(fromActive.metareaZones).toEqual(zones);
+    expect(fromPending.departments).toEqual([]);
+    expect(fromPending.metareaZones).toEqual(zones);
   });
 });
