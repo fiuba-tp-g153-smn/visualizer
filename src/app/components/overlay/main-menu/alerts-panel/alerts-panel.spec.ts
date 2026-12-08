@@ -22,6 +22,8 @@ describe('AlertsPanelComponent coverage scope', () => {
 
   const selector = (): HTMLElement | null =>
     fixture.nativeElement.querySelector('[data-testid="alerts-draft-scope"]');
+  const has = (testId: string): boolean =>
+    fixture.nativeElement.querySelector(`[data-testid="${testId}"]`) !== null;
 
   function render(limits: Record<string, unknown>): void {
     polygons = TestBed.inject(PolygonService);
@@ -60,6 +62,39 @@ describe('AlertsPanelComponent coverage scope', () => {
     render({ max_vertex_count: 100, metarea_enabled: true });
 
     expect(selector()).not.toBeNull();
+  });
+
+  it.each([
+    ['land', true, false],
+    ['sea', false, true],
+    ['land_sea', true, true],
+  ] as const)('a %s draft lists departments: %s, METAREA VI zones: %s', (scope, depts, zones) => {
+    render({ max_vertex_count: 100, metarea_enabled: true });
+    polygons.setScope(polygons.allPolygons()[0].id, scope);
+    fixture.detectChanges();
+
+    expect(has('alerts-departments-search')).toBe(depts);
+    expect(has('alerts-metarea-zones-search')).toBe(zones);
+  });
+
+  it('lists no zones while METAREA VI is off, whatever the stored scope', () => {
+    render({ max_vertex_count: 100, metarea_enabled: false });
+    polygons.updatePolygon(polygons.allPolygons()[0].id, { scope: 'sea' });
+    fixture.detectChanges();
+
+    expect(has('alerts-metarea-zones-search')).toBe(false);
+    expect(has('alerts-departments-search')).toBe(true);
+  });
+
+  it('shows the zone list once the zones are loaded', () => {
+    render({ max_vertex_count: 100, metarea_enabled: true });
+    const id = polygons.allPolygons()[0].id;
+    polygons.setScope(id, 'sea');
+    polygons.updatePolygon(id, { metareaZones: [] });
+    fixture.detectChanges();
+
+    expect(has('alerts-metarea-zones-search')).toBe(false);
+    expect(has('alerts-metarea-zones-none')).toBe(true);
   });
 
   it("names the cut after the draft's scope", () => {

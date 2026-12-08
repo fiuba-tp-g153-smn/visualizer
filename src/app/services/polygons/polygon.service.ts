@@ -1,4 +1,4 @@
-import { Injectable, signal, computed, inject } from '@angular/core';
+import { Injectable, WritableSignal, signal, computed, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   Polygon,
@@ -32,6 +32,7 @@ export class PolygonService {
 
   private readonly loadingCut = signal<Set<string>>(new Set());
   private readonly loadingDepartments = signal<Set<string>>(new Set());
+  private readonly loadingMetareaZones = signal<Set<string>>(new Set());
   private readonly loadingAlerts = signal<Set<string>>(new Set());
 
   private readonly hoveredDepartmentsSignal = signal<{
@@ -65,6 +66,10 @@ export class PolygonService {
 
   isDepartmentsLoading(id: string): boolean {
     return this.loadingDepartments().has(id);
+  }
+
+  isMetareaZonesLoading(id: string): boolean {
+    return this.loadingMetareaZones().has(id);
   }
 
   isAlertsLoading(id: string): boolean {
@@ -155,9 +160,15 @@ export class PolygonService {
         };
       }
 
+      // Zones are of the geometry alone, so any new geometry drops them, the
+      // cut and its undo included.
+      const clearZones =
+        dto.coordinates && dto.metareaZones === undefined ? { metareaZones: undefined } : {};
+
       updated[index] = {
         ...current,
         ...clearData,
+        ...clearZones,
         ...dto,
         updatedAt: new Date(),
       };
@@ -321,6 +332,35 @@ export class PolygonService {
         return newSet;
       });
     }
+  }
+
+  /** Fetches the METAREA VI zones the draft covers and stores them on it. */
+  async loadMetareaZones(id: string): Promise<boolean> {
+    const polygon = this.getPolygonById(id);
+    if (!polygon) return false;
+
+    this.setLoading(this.loadingMetareaZones, id, true);
+    try {
+      const zones = await firstValueFrom(
+        this.departmentIntersectionService.intersectMetarea(polygon.coordinates),
+      );
+      this.updatePolygon(id, { metareaZones: zones });
+      return true;
+    } catch (error) {
+      console.error('Error al cargar zonas de la Metarea VI:', error);
+      return false;
+    } finally {
+      this.setLoading(this.loadingMetareaZones, id, false);
+    }
+  }
+
+  private setLoading(loading: WritableSignal<Set<string>>, id: string, isLoading: boolean): void {
+    loading.update((set) => {
+      const next = new Set(set);
+      if (isLoading) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   }
 
   /**

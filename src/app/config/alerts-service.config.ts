@@ -21,6 +21,14 @@ export function buildIntersectCoverageUrl(): string {
 }
 
 /**
+ * Construye URL para el endpoint que lista las zonas de la METAREA VI que
+ * cubre un polígono
+ */
+export function buildIntersectMetareaUrl(): string {
+  return `${ALERTS_SERVICE_BASE_URL}/intersect/metarea`;
+}
+
+/**
  * Construye URL para el endpoint de intersección con departamentos
  */
 export function buildIntersectDepartmentsUrl(): string {

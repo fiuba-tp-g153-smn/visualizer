@@ -15,6 +15,9 @@ export const ALERTS_TEXTS = {
     images: 'Imágenes:',
     departments: 'Departamentos:',
     noDepartments: 'Sin departamentos',
+    metareaZones: 'Zonas Metarea VI:',
+    noMetareaZones: 'Ninguna',
+    centerOnZone: 'Centrar mapa en la parte de la zona que cubre',
     noProvince: 'Sin provincia',
     showList: 'Ver lista',
     hideList: 'Ocultar lista',
@@ -134,6 +137,8 @@ export const ALERTS_TEXTS = {
     editGeometryTooltip: 'Editar geometría del polígono',
     detectDepartments: 'Detectar departamentos afectados',
     searchDepartments: 'Buscar',
+    detectMetareaZones: 'Detectar las zonas de la Metarea VI que cubre el borrador',
+    searchMetareaZones: 'Buscar',
     tooManyVerticesDetail: (max: number): string =>
       `Supera el máximo de ${max} vértices. Simplificá el polígono para poder generar el aviso.`,
   },

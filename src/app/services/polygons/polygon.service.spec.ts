@@ -320,6 +320,47 @@ describe('PolygonService coverage scope', () => {
     expect(service.getPolygonById(polygon.id)?.scope).toBe('sea');
   });
 
+  it('stores the covered METAREA VI zones in the order alerts-service gives them', async () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    const piece = CUT.features[0].geometry;
+
+    const done = service.loadMetareaZones(polygon.id);
+    expect(service.isMetareaZonesLoading(polygon.id)).toBe(true);
+    httpMock
+      .expectOne((r) => r.method === 'POST' && r.url.endsWith('/intersect/metarea'))
+      .flush({
+        version: 'a6acb0786efd',
+        zones: [
+          {
+            code: 'RIO_DE_LA_PLATA',
+            label: 'RÍO DE LA PLATA',
+            name: 'Río de la Plata',
+            intersection: piece,
+          },
+          { code: 'A', label: 'A (MAR DEL PLATA)', name: 'Zona A', intersection: piece },
+        ],
+      });
+
+    expect(await done).toBe(true);
+    expect(service.isMetareaZonesLoading(polygon.id)).toBe(false);
+    expect(service.getPolygonById(polygon.id)?.metareaZones).toEqual([
+      { code: 'RIO_DE_LA_PLATA', label: 'RÍO DE LA PLATA', intersection: piece },
+      { code: 'A', label: 'A (MAR DEL PLATA)', intersection: piece },
+    ]);
+  });
+
+  it('drops the zones when the geometry changes, the cut included', async () => {
+    withMetarea();
+    const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });
+    service.setScope(polygon.id, 'sea');
+    service.updatePolygon(polygon.id, { metareaZones: [] });
+
+    await cut(polygon.id, '/intersect/coverage');
+
+    expect(service.getPolygonById(polygon.id)?.metareaZones).toBeUndefined();
+  });
+
   it('persists the scope with the draft', () => {
     withMetarea();
     const polygon = service.createPolygon({ name: 'Test', coordinates: COORDINATES });

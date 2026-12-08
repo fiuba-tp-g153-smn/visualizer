@@ -1,4 +1,5 @@
 import { Department } from './department.model';
+import { MetareaZone } from './metarea-zone.model';
 import { LatLng } from './coordinate.model';
 import { CoverageScope, PolygonStatus } from '../../constants';
 
@@ -52,6 +53,12 @@ export interface Polygon {
   departmentsVisible?: boolean;
 
   /**
+   * Zonas de la METAREA VI que cubre el polígono, en el orden del boletín.
+   * Ausente mientras no se buscaron; vacío si no cubre ninguna.
+   */
+  metareaZones?: MetareaZone[];
+
+  /**
    * Coordenadas originales antes de recortar (para deshacer)
    */
   originalCoordinates?: Array<LatLng>;
@@ -93,6 +100,7 @@ export interface UpdatePolygonDto {
   visible?: boolean;
   departments?: Department[];
   departmentsVisible?: boolean;
+  metareaZones?: MetareaZone[];
   originalCoordinates?: Array<LatLng>;
   scope?: CoverageScope;
   status?: PolygonStatus;

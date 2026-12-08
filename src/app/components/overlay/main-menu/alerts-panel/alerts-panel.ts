@@ -25,13 +25,14 @@ import { EmittedAlertsComponent } from './emitted-alerts/emitted-alerts';
 import { DepartmentListComponent } from './department-list/department-list';
 import { AlertListItemComponent } from './alert-list-item/alert-list-item';
 import { CoverageScopeSelectorComponent } from './coverage-scope-selector/coverage-scope-selector';
+import { MetareaZoneListComponent } from './metarea-zone-list/metarea-zone-list';
 import { AlertsPanelStateService } from './alerts-panel-state.service';
 import { DetailItemComponent } from '../../../shared/detail-item/detail-item';
 import { DetailChipComponent } from '../../../shared/detail-chip/detail-chip';
 import { DetailRowConfig } from './alert-list-item/alert-list-item';
 import { MapInfoService } from '../../../../services/layers/map-info.service';
 import { ALERTS_TEXTS, COMMON_TEXTS } from '../../../../texts';
-import { CoverageScope } from '../../../../constants';
+import { COVERAGE_SCOPE, CoverageScope } from '../../../../constants';
 
 @Component({
   selector: 'app-alerts-panel',
@@ -48,6 +49,7 @@ import { CoverageScope } from '../../../../constants';
     DepartmentListComponent,
     AlertListItemComponent,
     CoverageScopeSelectorComponent,
+    MetareaZoneListComponent,
     DetailItemComponent,
     DetailChipComponent,
   ],
@@ -237,6 +239,24 @@ export class AlertsPanelComponent implements MenuPanelComponent {
 
   setScope(polygonId: string, scope: CoverageScope): void {
     this.polygonService.setScope(polygonId, scope);
+  }
+
+  /** Departments are listed for land and land+sea; a sea-only alert stores none. */
+  showsDepartments(polygon: Polygon): boolean {
+    return this.scopeOf(polygon) !== COVERAGE_SCOPE.SEA;
+  }
+
+  /** Zones are listed for sea and land+sea, never for land (nor with METAREA VI off). */
+  showsMetareaZones(polygon: Polygon): boolean {
+    return this.scopeOf(polygon) !== COVERAGE_SCOPE.LAND;
+  }
+
+  isLoadingMetareaZones(polygon: Polygon): boolean {
+    return this.polygonService.isMetareaZonesLoading(polygon.id);
+  }
+
+  async loadMetareaZones(polygonId: string): Promise<void> {
+    await this.polygonService.loadMetareaZones(polygonId);
   }
 
   cutTooltip(polygon: Polygon): string {

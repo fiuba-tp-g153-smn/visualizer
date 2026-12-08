@@ -5,6 +5,7 @@ import {
   buildIntersectCountryUrl,
   buildIntersectCoverageUrl,
   buildIntersectDepartmentsUrl,
+  buildIntersectMetareaUrl,
   buildGenerateAlertsUrl,
   buildAlertJobUrl,
   buildPhenomenaUrl,
@@ -17,6 +18,7 @@ import {
   ActiveAlertResponse,
   DepartmentsResponse,
   LatLng,
+  MetareaZone,
   PendingAlertResponse,
 } from '../../models/geo';
 import { Phenomenon } from '../../models/phenomenon.model';
@@ -33,6 +35,17 @@ interface DepartmentBackendResponse {
   properties: Record<string, any>;
   geometry: GeoJSON.Geometry;
   intersection: GeoJSON.Geometry;
+}
+
+/** Body returned by `POST /intersect/metarea`: zones in the bulletin's order. */
+interface MetareaZonesBackendResponse {
+  version: string;
+  zones: ReadonlyArray<{
+    code: string;
+    label: string;
+    name: string;
+    intersection: GeoJSON.Geometry;
+  }>;
 }
 
 /** Body returned by `GET /alerts/limits` and by `POST /alerts` on 413. */
@@ -135,6 +148,23 @@ export class DepartmentIntersectionService {
           .sort((a, b) => a.name.localeCompare(b.name)),
       })),
     );
+  }
+
+  /**
+   * The METAREA VI zones whose sea the polygon covers, in the bulletin's order
+   * (the order the alert stores them in). Touching a zone is not covering it.
+   */
+  intersectMetarea(coordinates: Array<LatLng>): Observable<MetareaZone[]> {
+    const url = buildIntersectMetareaUrl();
+    const geoJson = coordinatesToGeoJSON(coordinates);
+
+    return this.http
+      .post<MetareaZonesBackendResponse>(url, geoJson)
+      .pipe(
+        map((response) =>
+          response.zones.map(({ code, label, intersection }) => ({ code, label, intersection })),
+        ),
+      );
   }
 
   generateAlerts(
